@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>FinDash Pro - Organizador Financeiro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="logo">
+        <span class="logo-icon">₿</span>
+        <div class="logo-text-wrap">
+          <span class="logo-text">FinDash Pro</span>
+          <span class="logo-sub">Dashboard financeiro</span>
+        </div>
+      </div>
+
+      <nav class="menu">
+        <button class="menu-item active" data-section="dashboard">Dashboard</button>
+        <button class="menu-item" data-section="receitas">Receitas</button>
+        <button class="menu-item" data-section="despesas">Despesas</button>
+        <button class="menu-item" data-section="metas">Metas</button>
+        <button class="menu-item" data-section="relatorios">Relatórios</button>
+        <button class="menu-item" data-section="backup">Backup</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="theme-toggle">🌙 / ☀️ Tema</button>
+        <small>FinDash Pro • v1.0</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="menu-toggle">☰</button>
+          <div class="month-selector">
+            <button id="prevMonth">&lt;</button>
+            <span id="currentMonthLabel"></span>
+            <button id="nextMonth">&gt;</button>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <input type="search" id="globalSearch" placeholder="Pesquisa rápida em receitas e despesas..." />
+          <button id="notifyBtn" title="Notificações" class="icon-btn">🔔</button>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="section active">
+        <div class="section-title-row">
+          <h1>Visão geral</h1>
+          <span class="section-subtitle">Resumo financeiro do mês atual</span>
+        </div>
+
+        <div class="cards-grid">
+          <div class="card highlight">
+            <div class="card-header">
+              <h3>Saldo total</h3>
+              <span class="pill pill-primary">Disponível</span>
+            </div>
+            <p id="cardSaldo" class="card-value big">R$ 0,00</p>
+          </div>
+          <div class="card">
+            <h3>Receitas do mês</h3>
+            <p id="cardReceitas" class="card-value positive">R$ 0,00</p>
+          </div>
+          <div class="card">
+            <h3>Despesas do mês</h3>
+            <p id="cardDespesas" class="card-value negative">R$ 0,00</p>
+          </div>
+          <div class="card">
+            <h3>Lucro / Prejuízo</h3>
+            <p id="cardResultado" class="card-value">R$ 0,00</p>
+          </div>
+          <div class="card">
+            <h3>Economia mensal</h3>
+            <p id="cardEconomia" class="card-value">R$ 0,00</p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Receitas x Despesas</h3>
+            </div>
+            <canvas id="chartReceitasDespesas"></canvas>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Despesas por categoria</h3>
+            </div>
+            <canvas id="chartCategorias"></canvas>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Evolução mensal</h3>
+            </div>
+            <canvas id="chartEvolucao"></canvas>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Comparativo entre meses</h3>
+            </div>
+            <canvas id="chartComparativo"></canvas>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Últimas movimentações</h3>
+            </div>
+            <ul id="listaUltimasMov" class="list"></ul>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Contas próximas do vencimento</h3>
+            </div>
+            <ul id="listaVencimentos" class="list"></ul>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Metas financeiras</h3>
+            </div>
+            <ul id="listaMetasResumo" class="list"></ul>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Maior gasto / receita</h3>
+            </div>
+            <p id="maiorGasto" class="summary-text">Maior gasto: -</p>
+            <p id="maiorReceita" class="summary-text">Maior receita: -</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RECEITAS -->
+      <section id="receitas" class="section">
+        <div class="section-title-row">
+          <h1>Receitas</h1>
+          <span class="section-subtitle">Cadastro e controle de entradas</span>
+        </div>
+
+        <div class="section-header">
+          <div class="section-header-left">
+            <input type="search" id="searchReceitas" placeholder="Pesquisar receitas..." />
+            <select id="filterReceitasCategoria">
+              <option value="">Todas categorias</option>
+              <option>Salário</option>
+              <option>Comissões</option>
+              <option>Investimentos</option>
+              <option>Vendas</option>
+              <option>Freelance</option>
+              <option>Outros</option>
+            </select>
+          </div>
+        </div>
+
+        <form id="formReceita" class="form-grid">
+          <input type="hidden" id="receitaId" />
+          <label>
+            Valor
+            <input type="number" step="0.01" id="receitaValor" required />
+          </label>
+          <label>
+            Descrição
+            <input type="text" id="receitaDescricao" required />
+          </label>
+          <label>
+            Categoria
+            <select id="receitaCategoria" required>
+              <option>Salário</option>
+              <option>Comissões</option>
+              <option>Investimentos</option>
+              <option>Vendas</option>
+              <option>Freelance</option>
+              <option>Outros</option>
+            </select>
+          </label>
+          <label>
+            Data
+            <input type="date" id="receitaData" required />
+          </label>
+          <label>
+            Conta
+            <input type="text" id="receitaConta" placeholder="Conta corrente, poupança..." />
+          </label>
+          <label>
+            Forma de recebimento
+            <input type="text" id="receitaForma" placeholder="PIX, TED, dinheiro..." />
+          </label>
+          <label class="full">
+            Observações
+            <textarea id="receitaObs"></textarea>
+          </label>
+
+          <div class="form-actions full">
+            <button type="submit" class="btn-primary">Salvar</button>
+            <button type="button" id="btnReceitaNovo" class="btn-ghost">Novo</button>
+            <button type="button" id="btnReceitaExcluir" class="btn-danger">Excluir</button>
+          </div>
+        </form>
+
+        <div class="table-wrapper">
+          <table id="tabelaReceitas">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Conta</th>
+                <th>Valor</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- DESPESAS -->
+      <section id="despesas" class="section">
+        <div class="section-title-row">
+          <h1>Despesas</h1>
+          <span class="section-subtitle">Cadastro e controle de saídas</span>
+        </div>
+
+        <div class="section-header">
+          <div class="section-header-left">
+            <input type="search" id="searchDespesas" placeholder="Pesquisar despesas..." />
+            <select id="filterDespesasCategoria">
+              <option value="">Todas categorias</option>
+              <option>Moradia</option>
+              <option>Alimentação</option>
+              <option>Transporte</option>
+              <option>Saúde</option>
+              <option>Lazer</option>
+              <option>Cartão</option>
+              <option>Investimentos</option>
+              <option>Impostos</option>
+              <option>Outros</option>
+            </select>
+          </div>
+        </div>
+
+        <form id="formDespesa" class="form-grid">
+          <input type="hidden" id="despesaId" />
+          <label>
+            Valor
+            <input type="number" step="0.01" id="despesaValor" required />
+          </label>
+          <label>
+            Descrição
+            <input type="text" id="despesaDescricao" required />
+          </label>
+          <label>
+            Categoria
+            <select id="despesaCategoria" required>
+              <option>Moradia</option>
+              <option>Alimentação</option>
+              <option>Transporte</option>
+              <option>Saúde</option>
+              <option>Lazer</option>
+              <option>Cartão</option>
+              <option>Investimentos</option>
+              <option>Impostos</option>
+              <option>Outros</option>
+            </select>
+          </label>
+          <label>
+            Data vencimento
+            <input type="date" id="despesaData" required />
+          </label>
+          <label>
+            Forma pagamento
+            <input type="text" id="despesaForma" placeholder="Cartão, boleto, PIX..." />
+          </label>
+          <label>
+            Parcelamento
+            <input type="text" id="despesaParcelamento" placeholder="1x, 3x, 12x..." />
+          </label>
+          <label>
+            Conta utilizada
+            <input type="text" id="despesaConta" />
+          </label>
+          <label>
+            Comprovante
+            <input type="file" id="despesaComprovante" />
+          </label>
+          <label class="full">
+            Observações
+            <textarea id="despesaObs"></textarea>
+          </label>
+
+          <div class="form-actions full">
+            <button type="submit" class="btn-primary">Adicionar</button>
+            <button type="button" id="btnDespesaNovo" class="btn-ghost">Novo</button>
+            <button type="button" id="btnDespesaExcluir" class="btn-danger">Excluir</button>
+          </div>
+        </form>
+
+        <div class="table-wrapper">
+          <table id="tabelaDespesas">
+            <thead>
+              <tr>
+                <th>Vencimento</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Conta</th>
+                <th>Valor</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- METAS -->
+      <section id="metas" class="section">
+        <div class="section-title-row">
+          <h1>Metas financeiras</h1>
+          <span class="section-subtitle">Planejamento e progresso</span>
+        </div>
+
+        <form id="formMeta" class="form-grid">
+          <input type="hidden" id="metaId" />
+          <label>
+            Nome da meta
+            <input type="text" id="metaNome" required />
+          </label>
+          <label>
+            Valor desejado
+            <input type="number" step="0.01" id="metaValor" required />
+          </label>
+          <label>
+            Prazo
+            <input type="date" id="metaPrazo" required />
+          </label>
+          <label>
+            Valor já guardado
+            <input type="number" step="0.01" id="metaGuardado" required />
+          </label>
+
+          <div class="form-actions full">
+            <button type="submit" class="btn-primary">Salvar meta</button>
+            <button type="button" id="btnMetaNovo" class="btn-ghost">Nova</button>
+            <button type="button" id="btnMetaExcluir" class="btn-danger">Excluir</button>
+          </div>
+        </form>
+
+        <div class="table-wrapper">
+          <table id="tabelaMetas">
+            <thead>
+              <tr>
+                <th>Meta</th>
+                <th>Progresso</th>
+                <th>Percentual</th>
+                <th>Dias restantes</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- RELATÓRIOS -->
+      <section id="relatorios" class="section">
+        <div class="section-title-row">
+          <h1>Relatórios</h1>
+          <span class="section-subtitle">Análises e exportações</span>
+        </div>
+
+        <div class="reports-grid">
+          <div class="card">
+            <h3>Relatórios rápidos</h3>
+            <button class="btn-chip btn-report" data-report="mensal">Mensal</button>
+            <button class="btn-chip btn-report" data-report="anual">Anual</button>
+            <button class="btn-chip btn-report" data-report="categorias">Categorias</button>
+            <button class="btn-chip btn-report" data-report="rxdesp">Receitas x Despesas</button>
+          </div>
+
+          <div class="card">
+            <h3>Exportar</h3>
+            <button class="btn-chip btn-export" data-type="pdf">Exportar PDF</button>
+            <button class="btn-chip btn-export" data-type="excel">Exportar Excel</button>
+            <button class="btn-chip btn-export" data-type="csv">Exportar CSV</button>
+          </div>
+
+          <div class="card">
+            <h3>Resultado</h3>
+            <pre id="relatorioSaida" class="relatorio-saida"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- BACKUP -->
+      <section id="backup" class="section">
+        <div class="section-title-row">
+          <h1>Backup e dados</h1>
+          <span class="section-subtitle">Segurança e histórico</span>
+        </div>
+
+        <div class="backup-grid">
+          <div class="card">
+            <h3>Backup JSON</h3>
+            <button id="btnExportJson" class="btn-chip">Exportar JSON</button>
+            <input type="file" id="inputImportJson" accept="application/json" />
+            <button id="btnImportJson" class="btn-chip">Importar JSON</button>
+          </div>
+
+          <div class="card">
+            <h3>Exportar dados</h3>
+            <button id="btnExportCsv" class="btn-chip">Exportar CSV</button>
+          </div>
+
+          <div class="card">
+            <h3>Histórico mensal</h3>
+            <button id="btnDuplicarMes" class="btn-chip">Duplicar orçamento anterior</button>
+            <button id="btnCompararMeses" class="btn-chip">Comparar meses</button>
+            <pre id="comparacaoMeses" class="relatorio-saida"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="financeiro.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="backup.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
