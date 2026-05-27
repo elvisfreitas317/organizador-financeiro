@@ -24,10 +24,9 @@ const Financeiro = {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
   },
 
-  getMesKey(date) {
-    const d = new Date(date);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
+  // Correção do clássico bug de fuso horário (Timezone UTC vs Local)
+  getMesKey(dateStr) {
+    const [y, m] = dateStr.split("-");
     return `${y}-${m}`;
   },
 
@@ -67,12 +66,54 @@ const Financeiro = {
 
   // DESPESAS
   addDespesa(data) {
-    const key = this.getMesKey(data.data);
-    const mes = this.ensureMes(key);
-    data.id = crypto.randomUUID();
-    mes.despesas.push(data);
+    // 1. Identifica se há parcelamento usando Regex (ex: extrai o "3" de "3x")
+    let qtdParcelas = 1;
+    if (data.parcelamento) {
+      const match = data.parcelamento.toString().toLowerCase().match(/(\d+)/);
+      if (match && parseInt(match[1]) > 1) {
+        qtdParcelas = parseInt(match[1]);
+      }
+    }
+
+    // 2. Divide o valor total pelas parcelas (ou mantém se for à vista)
+    const valorParcela = data.valor / qtdParcelas;
+
+    // 3. Monta a data base de forma segura (ano, mês base zero, dia)
+    const [ano, mes, dia] = data.data.split('-');
+    const dataBase = new Date(ano, mes - 1, dia);
+
+    const loteId = crypto.randomUUID(); // Útil no futuro para editar todas as parcelas juntas
+
+    for (let i = 0; i < qtdParcelas; i++) {
+      // Avança os meses dinamicamente. O JavaScript lida sozinho com a virada de ano.
+      const dataAtual = new Date(dataBase.getFullYear(), dataBase.getMonth() + i, dataBase.getDate());
+      
+      // Formata de volta para YYYY-MM-DD
+      const anoAtual = dataAtual.getFullYear();
+      const mesAtual = String(dataAtual.getMonth() + 1).padStart(2, '0');
+      const diaAtual = String(dataAtual.getDate()).padStart(2, '0');
+      const dataFormatada = `${anoAtual}-${mesAtual}-${diaAtual}`;
+
+      const key = this.getMesKey(dataFormatada);
+      const mesTarget = this.ensureMes(key);
+
+      // Adiciona o sufixo (1/3), (2/3) na descrição se for parcelado
+      const sufixoDescricao = qtdParcelas > 1 ? ` (${i + 1}/${qtdParcelas})` : '';
+
+      const despesaObj = {
+        ...data,
+        id: crypto.randomUUID(),
+        loteId: qtdParcelas > 1 ? loteId : undefined,
+        valor: valorParcela,
+        data: dataFormatada,
+        descricao: data.descricao + sufixoDescricao
+      };
+
+      mesTarget.despesas.push(despesaObj);
+    }
+
     this.save();
-    return data;
+    return data; // Retorna o dado base original
   },
 
   updateDespesa(id, data) {
